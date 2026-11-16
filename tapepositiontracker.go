@@ -14,7 +14,7 @@ type tapePositionTracker struct {
 	mMap         mmap.MMap
 	tapePosition *int64
 
-	lock                 sync.Mutex
+	mu                   sync.Mutex
 	pendingTapePositions map[int64]struct{}
 }
 
@@ -70,8 +70,8 @@ func (t *tapePositionTracker) Close() error {
 func (t *tapePositionTracker) TapePosition() int64 { return atomic.LoadInt64(t.tapePosition) }
 
 func (t *tapePositionTracker) SubmitTapePosition(tapePosition int64) {
-	t.lock.Lock()
-	defer t.lock.Unlock()
+	t.mu.Lock()
+	defer t.mu.Unlock()
 
 	if tapePosition == *t.tapePosition+1 {
 		for n := len(t.pendingTapePositions); n >= 1; {

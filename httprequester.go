@@ -38,7 +38,7 @@ type httpRequester struct {
 	tapeReader          *tapeReader
 	tapePositionTracker *tapePositionTracker
 	failureTapeFile     *os.File
-	failureTapeLock     sync.Mutex
+	failureTapeMu       sync.Mutex
 	failureTape         *bufio.Writer
 	failureTapeIsDirty  bool
 	httpClient          *http.Client
@@ -428,10 +428,10 @@ func (r *httpRequester) doHttpRequest(httpRequest *http.Request, line []byte) {
 }
 
 func (r *httpRequester) recordFailedHttpRequest(format string, a ...any) {
-	r.failureTapeLock.Lock()
+	r.failureTapeMu.Lock()
 	_, err := fmt.Fprintf(r.failureTape, format, a...)
 	r.failureTapeIsDirty = true
-	r.failureTapeLock.Unlock()
+	r.failureTapeMu.Unlock()
 
 	if err != nil {
 		r.config.Logger.Printf("[WARN] failed to write failure tape file: %v", err)
@@ -451,7 +451,7 @@ func (r *httpRequester) syncToDiskPeriodically() {
 
 		{
 			var err1, err2 error
-			r.failureTapeLock.Lock()
+			r.failureTapeMu.Lock()
 			if r.failureTapeIsDirty {
 				err1 = r.failureTape.Flush()
 				err2 = r.failureTapeFile.Sync()
@@ -459,7 +459,7 @@ func (r *httpRequester) syncToDiskPeriodically() {
 					r.failureTapeIsDirty = false
 				}
 			}
-			r.failureTapeLock.Unlock()
+			r.failureTapeMu.Unlock()
 
 			err := errors.Join(err1, err2)
 			if err != nil {

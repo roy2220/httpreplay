@@ -42,7 +42,7 @@ type request struct {
 func TestGeneral(t *testing.T) {
 	t.Parallel()
 
-	var requestsLock sync.Mutex
+	var requestsMu sync.Mutex
 	var requests []request
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -63,9 +63,9 @@ func TestGeneral(t *testing.T) {
 		if len(h) >= 1 {
 			request.Header = h
 		}
-		requestsLock.Lock()
+		requestsMu.Lock()
 		requests = append(requests, request)
-		requestsLock.Unlock()
+		requestsMu.Unlock()
 
 		if strings.HasSuffix(r.RequestURI, "v=1") {
 			http.Redirect(w, r, server.URL+"/api?v=6", http.StatusFound)
@@ -185,7 +185,7 @@ func TestGeneral(t *testing.T) {
 func TestFollowRedirects(t *testing.T) {
 	t.Parallel()
 
-	var requestsLock sync.Mutex
+	var requestsMu sync.Mutex
 	var requests []request
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -206,9 +206,9 @@ func TestFollowRedirects(t *testing.T) {
 		if len(h) >= 1 {
 			request.Header = h
 		}
-		requestsLock.Lock()
+		requestsMu.Lock()
 		requests = append(requests, request)
-		requestsLock.Unlock()
+		requestsMu.Unlock()
 
 		if strings.HasSuffix(r.RequestURI, "v=1") {
 			http.Redirect(w, r, server.URL+"/api?v=4", http.StatusFound)
@@ -263,7 +263,7 @@ func TestFollowRedirects(t *testing.T) {
 func TestDryRun(t *testing.T) {
 	t.Parallel()
 
-	var requestsLock sync.Mutex
+	var requestsMu sync.Mutex
 	var requests []request
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -283,9 +283,9 @@ func TestDryRun(t *testing.T) {
 		if len(h) >= 1 {
 			request.Header = h
 		}
-		requestsLock.Lock()
+		requestsMu.Lock()
 		requests = append(requests, request)
-		requestsLock.Unlock()
+		requestsMu.Unlock()
 	}))
 	t.Cleanup(server.Close)
 
@@ -329,7 +329,7 @@ func TestDryRun(t *testing.T) {
 func TestProgressResumption(t *testing.T) {
 	t.Parallel()
 
-	var requestsLock sync.Mutex
+	var requestsMu sync.Mutex
 	var requests []request
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -349,9 +349,9 @@ func TestProgressResumption(t *testing.T) {
 		if len(h) >= 1 {
 			request.Header = h
 		}
-		requestsLock.Lock()
+		requestsMu.Lock()
 		requests = append(requests, request)
-		requestsLock.Unlock()
+		requestsMu.Unlock()
 	}))
 	t.Cleanup(server.Close)
 
@@ -473,7 +473,7 @@ func TestProgressResumption(t *testing.T) {
 func TestFailureTape(t *testing.T) {
 	t.Parallel()
 
-	var requestsLock sync.Mutex
+	var requestsMu sync.Mutex
 	var requests []request
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -492,9 +492,9 @@ func TestFailureTape(t *testing.T) {
 		if len(h) >= 1 {
 			request.Header = h
 		}
-		requestsLock.Lock()
+		requestsMu.Lock()
 		requests = append(requests, request)
-		requestsLock.Unlock()
+		requestsMu.Unlock()
 		switch {
 		case strings.HasSuffix(r.RequestURI, "v=0"):
 			w.WriteHeader(http.StatusInternalServerError)
@@ -553,17 +553,17 @@ func TestFailureTape(t *testing.T) {
 func TestMaxNumberOfHttpRequests(t *testing.T) {
 	t.Parallel()
 
-	var requestsLock sync.Mutex
+	var requestsMu sync.Mutex
 	var requests []request
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		requestsLock.Lock()
+		requestsMu.Lock()
 		requests = append(requests, request{
 			Method: r.Method,
 			URI:    r.RequestURI,
 			Body:   string(body),
 		})
-		requestsLock.Unlock()
+		requestsMu.Unlock()
 	}))
 	t.Cleanup(server.Close)
 
